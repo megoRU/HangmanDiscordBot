@@ -1,5 +1,5 @@
 # Stage 1: build
-FROM maven:3.9.11-amazoncorretto-25-al2023 AS builder
+FROM maven:3.10.2-amazoncorretto-25-al2023 AS builder
 WORKDIR /app
 
 # Кэш зависимостей
