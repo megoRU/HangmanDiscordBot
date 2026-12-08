@@ -24,6 +24,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 @Configuration
@@ -37,14 +38,14 @@ public class BotStartConfig {
 
     //String - userLongId
     @Getter
-    public static final Map<Long, String> secretCode = new HashMap<>();
+    public static final Map<Long, String> secretCode = new ConcurrentHashMap<>();
 
     @Getter
-    public static final Map<Long, UserSettings> userSettingsMap = new HashMap<>();
+    public static final Map<Long, UserSettings> userSettingsMap = new ConcurrentHashMap<>();
 
     private final static Map<String, Long> commandMap = new HashMap<>();
 
-    public static JDA jda;
+    public static volatile JDA jda;
     private final JDABuilder jdaBuilder = JDABuilder.createDefault(Config.getTOKEN());
 
     //Service

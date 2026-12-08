@@ -1,5 +1,6 @@
 package main.game;
 
+import main.game.core.HangmanRegistry;
 import main.model.entity.ActiveHangman;
 import main.model.repository.HangmanGameRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,6 +52,11 @@ public class HangmanDataSaving {
         activeHangman.setIsCompetitive(competitive);
         activeHangman.setAgainstPlayerId(againstPlayerId);
         activeHangman.setGameCreatedTime(Instant.now());
-        hangmanGameRepository.saveAndFlush(activeHangman);
+        HangmanRegistry registry = HangmanRegistry.getInstance();
+        synchronized (registry) {
+            if (registry.getActiveHangman(userId) == hangman) {
+                hangmanGameRepository.saveAndFlush(activeHangman);
+            }
+        }
     }
 }

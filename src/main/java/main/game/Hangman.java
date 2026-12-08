@@ -116,7 +116,7 @@ public class Hangman {
         hangmanDataSaving.saveGame(this);
 
         //Установка авто завершения
-        setTimer(Instant.now());
+        setTimerForActiveGame();
     }
 
     public void startGame(MessageChannel textChannel, String word, HangmanDataSaving hangmanDataSaving) {
@@ -139,7 +139,7 @@ public class Hangman {
         });
 
         //Установка авто завершения
-        setTimer(Instant.now());
+        setTimerForActiveGame();
     }
 
     public void startGame(MessageChannel textChannel, HangmanDataSaving hangmanDataSaving) {
@@ -160,7 +160,7 @@ public class Hangman {
         hangmanDataSaving.saveGame(this);
 
         //Установка авто завершения
-        setTimer(Instant.now());
+        setTimerForActiveGame();
     }
 
     //Создает скрытую линию из длины слова
@@ -220,6 +220,15 @@ public class Hangman {
     private void setTimer(Instant instant) {
         Instant instantPlus10Minutes = instant.plus(AUTO_FINISH_MINUTES, ChronoUnit.MINUTES);
         HangmanRegistry.getInstance().setHangmanTimer(this, instantPlus10Minutes);
+    }
+
+    private void setTimerForActiveGame() {
+        HangmanRegistry registry = HangmanRegistry.getInstance();
+        synchronized (registry) {
+            if (registry.getActiveHangman(hangmanPlayers[0].getUserId()) == this) {
+                setTimer(Instant.now());
+            }
+        }
     }
 
     String getUserIdWithDiscord() {

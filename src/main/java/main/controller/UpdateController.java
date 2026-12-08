@@ -52,6 +52,7 @@ public class UpdateController {
     private final HangmanInputs hangmanInputs;
     private final HangmanAPI hangmanAPI;
     private final UpdateStatisticsService updateStatisticsService;
+    private final DeleteMessage deleteMessage;
 
     //LOGGER
     private final static Logger LOGGER = LoggerFactory.getLogger(UpdateController.class.getName());
@@ -65,7 +66,8 @@ public class UpdateController {
                             HangmanResult hangmanResult,
                             HangmanInputs hangmanInputs,
                             HangmanAPI hangmanAPI,
-                            UpdateStatisticsService updateStatisticsService) {
+                            UpdateStatisticsService updateStatisticsService,
+                            DeleteMessage deleteMessage) {
         this.hangmanGameRepository = hangmanGameRepository;
         this.gamesRepository = gamesRepository;
         this.userSettingsRepository = userSettingsRepository;
@@ -75,6 +77,7 @@ public class UpdateController {
         this.hangmanInputs = hangmanInputs;
         this.hangmanAPI = hangmanAPI;
         this.updateStatisticsService = updateStatisticsService;
+        this.deleteMessage = deleteMessage;
     }
 
     public void processEvent(Object event) {
@@ -192,18 +195,16 @@ public class UpdateController {
         }
 
         if (message.matches("!delete\\s[A-Za-z0-9]+$")) {
-            DeleteMessage deleteMessage = new DeleteMessage(gamesRepository, userSettingsRepository);
             deleteMessage.delete(event);
             return;
         }
 
         if (message.toLowerCase().matches("[A-Za-zА-ЯЁа-яё]") || message.toLowerCase().matches("[-A-Za-zА-ЯЁа-яё\\s]{3,60}+")) {
             Hangman hangman = HangmanRegistry.getInstance().getActiveHangman(userIdLong);
-            if (hangman != null) {
-                boolean permission = ChecksClass.check(event);
-                if (!permission) return;
-                hangmanInputs.handler(message.toLowerCase(), event.getMessage(), hangman);
-            }
+            if (hangman == null
+                    || !Objects.equals(hangman.getHangmanPlayers()[0].getChannelId(), event.getChannel().getIdLong())) return;
+            if (!ChecksClass.check(event)) return;
+            hangmanInputs.handler(message.toLowerCase(), event.getMessage(), hangman);
         }
     }
 

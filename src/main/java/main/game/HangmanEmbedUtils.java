@@ -127,10 +127,10 @@ public class HangmanEmbedUtils {
     }
 
     public static void editMessage(EmbedBuilder embedBuilder, long userId, boolean withButtons, HangmanGameRepository hangmanGameRepository) {
-        locks.putIfAbsent(userId, new Object());
+        Object lock = locks.computeIfAbsent(userId, id -> new Object());
         JDA jda = BotStartConfig.jda;
 
-        synchronized (locks.get(userId)) {
+        synchronized (lock) {
             Hangman hangman = HangmanRegistry.getInstance().getActiveHangman(userId);
             if (hangman == null || hangman.isChatGPT()) return;
 

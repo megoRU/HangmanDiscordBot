@@ -9,6 +9,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
@@ -68,6 +69,10 @@ public class HangmanRegistry {
     public boolean hasCompetitive(long userIdLong) {
         HangmanPlayer hangmanPlayer = competitiveQueue.get(userIdLong);
         return hangmanPlayer != null;
+    }
+
+    public boolean isQueued(HangmanPlayer player) {
+        return competitiveQueue.get(player.getUserId()) == player;
     }
 
     @Nullable
@@ -133,6 +138,21 @@ public class HangmanRegistry {
     //2 User могут иметь 1 Gift
     public boolean hasHangman(long userIdLong) {
         return activeHangman.containsKey(userIdLong);
+    }
+
+    public void removeGamesInvolvingUser(long userId) {
+        getAllGames().stream().distinct()
+                .filter(game -> game.getAgainstPlayerEmbedded() == userId
+                        || Arrays.stream(game.getHangmanPlayers())
+                        .anyMatch(player -> player.getUserId() == userId || player.getUserId() == -userId))
+                .forEach(game -> {
+                    for (HangmanPlayer player : game.getHangmanPlayers()) {
+                        if (activeHangman.remove(player.getUserId(), game)) {
+                            HangmanEmbedUtils.removeLocks(player.getUserId());
+                        }
+                    }
+                    hangmanTimer.remove(game);
+                });
     }
 
     public void removeHangman(long userIdLong) {

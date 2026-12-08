@@ -66,19 +66,19 @@ public class HangmanGameEndHandler {
                 HangmanEmbedUtils.editMessage(result ? win : lose, userId, true, hangmanGameRepository);
             }
 
-            //Люблю кастыли
-            if (hangman.isCompetitive()) {
-                long hangmanFirstPlayer = HangmanUtils.getHangmanFirstPlayer(hangman.getHangmanPlayers());
-                hangmanResult.saveGame(hangmanFirstPlayer, result, true);
-                if (result && againstPlayerId != null) {
-                    if (!hangman.isOpponentLose()) { //чтобы не было двойного поражения
+            synchronized (instance) {
+                if (instance.getActiveHangman(userId) != hangman) return;
+
+                if (isCompetitive) {
+                    hangmanResult.saveGame(userId, result, true);
+                    if (result && againstPlayerId != null && !hangman.isOpponentLose()) {
                         hangmanResult.saveGame(againstPlayerId, false, true);
                     }
+                } else {
+                    hangmanResult.saveGame(hangman.getHangmanPlayers(), result, false);
                 }
-            } else {
-                hangmanResult.saveGame(hangman.getHangmanPlayers(), result, false);
+                instance.removeHangman(userId);
             }
-            HangmanRegistry.getInstance().removeHangman(userId);
         } catch (Exception e) {
             LOGGER.error(e.getMessage(), e);
         }

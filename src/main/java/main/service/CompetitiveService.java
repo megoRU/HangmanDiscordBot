@@ -9,14 +9,11 @@ import main.game.HangmanPlayer;
 import main.game.api.HangmanAPI;
 import main.game.core.HangmanRegistry;
 import main.game.utils.HangmanUtils;
-import main.model.entity.UserSettings;
 import main.model.repository.CompetitiveQueueRepository;
 import net.dv8tion.jda.api.JDA;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-
-import java.util.Map;
 
 @Service
 @AllArgsConstructor
@@ -38,38 +35,7 @@ public class CompetitiveService {
 
                 try {
                     String word = hangmanAPI.getWord(userId);
-                    for (HangmanPlayer competitiveCurrentPlayer : competitivePlayers) {
-                        long currentPlayerUserId = competitiveCurrentPlayer.getUserId();
-
-                        Map<Long, UserSettings> userSettingsMap = BotStartConfig.userSettingsMap;
-                        UserSettings userSettings = userSettingsMap.get(userId);
-
-                        if (userSettings == null) {
-                            competitiveQueueRepository.deleteById(currentPlayerUserId);
-                            instance.removeFromCompetitiveQueue(currentPlayerUserId);
-                            return;
-                        }
-
-                        long anotherUserId = getAnotherUserId(currentPlayerUserId, competitivePlayers);
-
-                        HangmanBuilder.Builder hangmanBuilder = new HangmanBuilder.Builder();
-                        hangmanBuilder.addHangmanPlayer(competitiveCurrentPlayer);
-                        hangmanBuilder.setCompetitive(true);
-                        hangmanBuilder.setAgainstPlayerId(anotherUserId);
-
-                        Hangman hangman = hangmanBuilder.build();
-                        instance.setHangman(currentPlayerUserId, hangman);
-
-                        jda.retrieveUserById(currentPlayerUserId)
-                                .queue(user -> user.openPrivateChannel()
-                                                .queue(channel -> hangman.startGame(channel, word, hangmanDataSaving),
-                                                        throwable -> LOGGER.error(throwable.getMessage(), throwable)),
-                                        throwable -> LOGGER.error(throwable.getMessage(), throwable));
-
-                        //Удаляем из очереди
-                        competitiveQueueRepository.deleteById(currentPlayerUserId);
-                        instance.removeFromCompetitiveQueue(currentPlayerUserId);
-                    }
+                    startMatch(jda, competitivePlayers, word);
                 } catch (Exception e) {
                     jda.retrieveUserById(userId)
                             .queue(user -> user.openPrivateChannel()
@@ -78,6 +44,39 @@ public class CompetitiveService {
                                     throwable -> LOGGER.error(throwable.getMessage(), throwable));
                     LOGGER.error(e.getMessage(), e);
                 }
+            }
+        }
+    }
+
+    private void startMatch(JDA jda, HangmanPlayer[] players, String word) {
+        synchronized (instance) {
+            if (!instance.isQueued(players[0]) || !instance.isQueued(players[1])) return;
+
+            for (HangmanPlayer player : players) {
+                long userId = player.getUserId();
+                if (!BotStartConfig.userSettingsMap.containsKey(userId)) {
+                    competitiveQueueRepository.deleteById(userId);
+                    instance.removeFromCompetitiveQueue(userId);
+                    return;
+                }
+            }
+
+            for (HangmanPlayer player : players) {
+                long userId = player.getUserId();
+                Hangman hangman = new HangmanBuilder.Builder()
+                        .addHangmanPlayer(player)
+                        .setCompetitive(true)
+                        .setAgainstPlayerId(getAnotherUserId(userId, players))
+                        .build();
+                competitiveQueueRepository.deleteById(userId);
+                instance.removeFromCompetitiveQueue(userId);
+                instance.setHangman(userId, hangman);
+
+                jda.retrieveUserById(userId)
+                        .queue(user -> user.openPrivateChannel()
+                                        .queue(channel -> hangman.startGame(channel, word, hangmanDataSaving),
+                                                throwable -> LOGGER.error(throwable.getMessage(), throwable)),
+                                throwable -> LOGGER.error(throwable.getMessage(), throwable));
             }
         }
     }

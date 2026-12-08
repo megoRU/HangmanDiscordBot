@@ -20,14 +20,6 @@ public class CompetitiveQueueService {
         HangmanRegistry instance = HangmanRegistry.getInstance();
         List<HangmanPlayer> competitiveQueueList = instance.getCompetitiveQueue();
 
-        for (HangmanPlayer competitiveQueue : competitiveQueueList) {
-            long userIdLong = competitiveQueue.getUserId();
-            long messageChannel = competitiveQueue.getChannelId();
-            UserSettings.GameLanguage gameLanguage = competitiveQueue.getGameLanguage();
-            HangmanPlayer hangmanPlayer = new HangmanPlayer(userIdLong, null, messageChannel, gameLanguage);
-            instance.addCompetitiveQueue(hangmanPlayer);
-        }
-
         long countRU = competitiveQueueList.stream().filter(
                 hangmanPlayer ->
                         hangmanPlayer.getGameLanguage()

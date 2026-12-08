@@ -37,6 +37,15 @@ public interface HangmanGameRepository extends JpaRepository<ActiveHangman, Long
     @Query(value = "DELETE FROM ActiveHangman ah WHERE ah.userIdLong = :userIdLong")
     void deleteActiveGame(@Param("userIdLong") Long userIdLong);
 
+    @Modifying
+    @Query(value = """
+            DELETE FROM active_hangman
+            WHERE user_id_long = :userId OR user_id_long = (0 - :userId)
+               OR against_player_id = :userId
+               OR FIND_IN_SET(CAST(:userId AS CHAR), REPLACE(TRIM(players_list), ' ', ',')) > 0
+            """, nativeQuery = true)
+    void deleteGamesInvolvingUser(@Param("userId") long userId);
+
     @Query(value = "SELECT ah FROM ActiveHangman ah")
     List<ActiveHangman> getAllActiveGames();
 
